@@ -31,14 +31,12 @@ Skład zespołu: **Wojciech Aleksander**, **Jakub Duliban**, **Hubert Krzyżak**
 - **Hubert Krzyżak**: Konfiguracja środowiska testowego. Weryfikacja implementacji testami pozytywnymi (wektory NIST), negatywnymi i brzegowymi.
 
 ### Etap 3: Wstępny port na IoT (Prezentacja) (Termin: 16–17 grudnia)
-- **Jakub Duliban**: Projekt PlatformIO dla ESP32. Uruchomienie Hash256 i XOF128 na płytce oraz pomiar czasu permutacji.
-- **Wojciech Aleksander**: Uruchomienie AEAD128 z wariantami na płytce. Demo szyfrowania przez UART i pomiar wydajności AEAD.
-- **Hubert Krzyżak**: Uruchomienie testów Unity na płytce i porównanie wyników z PC.
-- **Cały zespół**: Prezentacja częściowa (podstawy teoretyczne, testy, pierwsze wyniki z IoT), próba 14 grudnia.
+- **Jakub Duliban**: Port implementacji na ESP8266: projekt PlatformIO, firmware (setup/loop, wyjście przez Serial) i weryfikacja kompilacji skrośnej na platformę docelową.
+- **Hubert Krzyżak**: Uruchomienie firmware na fizycznej płytce, diagnoza i poprawki błędów wykrytych na sprzęcie.
+- **Wojciech Aleksander**: Przygotowanie prezentacji częściowej (podstawy teoretyczne, testy, pierwsze wyniki z IoT).
 
 ### Etap 4: Optymalizacja i Finalizacja (Termin: 27–28 stycznia)
-- Przygotowanie ostatecznego demo na sprzęcie docelowym.
-- Zestawienie wydajności własnej implementacji z gotowymi bibliotekami.
-- Ostateczna optymalizacja kodu źródłowego.
-- Opracowanie raportu końcowego oraz końcowej prezentacji.
-
+- **Jakub Duliban**: Kod ostatecznego demo niezależny od platformy (moduł poleceń hash/xof/enc/dec oraz polecenia ataków podstawienia: modyfikacja szyfrogramu, tagu, nonce, AD), przetestowany na PC.
+- **Wojciech Aleksander**: Kod do pomiaru wydajności porównujący własną implementację z gotowymi bibliotekami, przetestowany na PC. Opracowanie raportu końcowego i końcowej prezentacji.
+- **Hubert Krzyżak**: Uruchomienie demo i pomiarów wydajności na płytce, zebranie wyników, poprawki błędów wykrytych na sprzęcie.
+- **Cały zespół**: Końcowa prezentacja z demem działania i ataków.
