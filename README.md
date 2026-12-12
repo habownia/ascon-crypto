@@ -28,7 +28,7 @@ ascon-crypto/
 ├── examples/       # Programy demonstracyjne i przykłady użycia na PC
 │   └── demo.c              # Interaktywne demo AEAD128 + Hash256 + symulacja ataków (PC)
 ├── firmware_esp8266/# Port firmware na mikrokontroler ESP8266 (Etap 3)
-│   └── main.cpp            # Demo IoT, pomiar cykli zegara CPU i komunikacja po UART
+│   └── main.cpp            # Interaktywne demo Ascon-Hash256 i XOF128 po UART (115200 baud)
 ├── include/        # Publiczne pliki nagłówkowe z interfejsami biblioteki (.h)
 │   └── ascon/
 │       ├── ascon.h
@@ -44,9 +44,10 @@ ascon-crypto/
 │   ├── test_permutation.c  # Testy permutacji, S-boxa, stałych, paddingu i Little-Endian
 │   ├── test_hash.c         # Testy Ascon-Hash256 i Ascon-XOF128
 │   ├── test_aead.c         # Testy szyfrowania/deszyfrowania AEAD128 i testy integralności
-│   └── test_runner.c       # Główny runner testów (obsługuje PC oraz ESP przez #ifdef ARDUINO)
+│   ├── test_runner.c       # Główny runner testów (PC oraz funkcja run_all_ascon_tests dla ESP)
+│   └── pio_runner.cpp      # Punkt wejścia Arduino (setup/loop) dla testów PlatformIO (pio test)
 ├── Makefile        # Skrypt automatyzacji kompilacji na PC oraz skróty PlatformIO
-├── platformio.ini  # Konfiguracja środowiska kompilacji i testów na ESP8266 / ESP32
+├── platformio.ini  # Konfiguracja środowiska kompilacji i testów na ESP8266
 ├── .gitignore      # Reguły ignorowania plików binarnych i tymczasowych
 └── README.md       # Główna dokumentacja projektu
 ```
@@ -97,13 +98,13 @@ make clean
 
 ---
 
-## 5. Port na Mikrokontrolery IoT (ESP8266 / ESP32)
+## 5. Port na Mikrokontroler IoT (ESP8266)
 
-Wspólny kod rdzenia z katalogów `src/` oraz `include/` jest w 100% przenośny (C99, Little-Endian, brak alokacji dynamicznej `malloc`). Został skonfigurowany do uruchomienia na mikrokontrolerach ESP8266 oraz ESP32 za pośrednictwem **PlatformIO**.
+Wspólny kod rdzenia z katalogów `src/` oraz `include/` jest w 100% przenośny (C99, Little-Endian, brak alokacji dynamicznej `malloc`). Został skonfigurowany do uruchomienia na mikrokontrolerze **ESP8266** (`nodemcuv2`) za pośrednictwem **PlatformIO**.
 
-* `platformio.ini` — konfiguracja środowiska kompilacji i wgrywania firmware na ESP8266/ESP32.
-* `firmware_esp8266/main.cpp` — program demonstracyjny z pomiarem cykli zegara CPU (`ESP.getCycleCount()`), szyfrowaniem przez UART (115200 baud) oraz weryfikacją tagu i integralności.
-* `tests/test_runner.c` — posiada wsparcie dla Arduino (`#ifdef ARDUINO`), co pozwala uruchomić ten sam pakiet 26 testów jednostkowych Unity bezpośrednio na podłączonym mikrokontrolerze!
+* `platformio.ini` — konfiguracja środowiska kompilacji, monitora UART oraz testów Unity na ESP8266.
+* `firmware_esp8266/main.cpp` — interaktywny program demonstracyjny obsługujący `Ascon-Hash256` oraz `Ascon-XOF128` przez port szeregowy UART (115200 baud).
+* `tests/pio_runner.cpp` + `tests/test_runner.c` — punkt wejścia dla trybu testowego PlatformIO (`pio test`), który uruchamia ten sam pakiet 26 testów jednostkowych Unity bezpośrednio na podłączonym mikrokontrolerze!
 
 ### Polecenia PlatformIO:
 ```bash

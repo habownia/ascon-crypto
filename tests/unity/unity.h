@@ -9,6 +9,23 @@
 #ifndef UNITY_H
 #define UNITY_H
 
+#ifdef PIO_UNIT_TESTING
+
+/* W trybie PlatformIO 'pio test' korzystamy z wbudowanej biblioteki Unity,
+ * zachowujac obsluge asercji 64-bitowych oraz naglowki C potrzebne w testach. */
+#ifndef UNITY_INCLUDE_64
+#define UNITY_INCLUDE_64
+#endif
+#include <stdio.h>
+#include <string.h>
+#include <unity.h>
+
+#ifndef TEST_ASSERT
+#define TEST_ASSERT(condition) TEST_ASSERT_TRUE(condition)
+#endif
+
+#else
+
 #include "unity_internals.h"
 #include <string.h>
 
@@ -104,6 +121,8 @@ void tearDown(void);
 #ifdef __cplusplus
 }
 #endif
+
+#endif /* PIO_UNIT_TESTING */
 
 #endif /* UNITY_H */
 

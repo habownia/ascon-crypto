@@ -1,3 +1,5 @@
+#ifndef PIO_UNIT_TESTING
+
 #include <Arduino.h>
 #include <stdlib.h>
 #include <string.h>
@@ -122,3 +124,5 @@ void loop()
 {
     poll_serial();
 }
+
+#endif /* PIO_UNIT_TESTING */

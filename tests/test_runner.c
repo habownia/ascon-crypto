@@ -17,7 +17,19 @@ extern void run_hash_tests(void);
 extern void run_aead_tests(void);
 
 /**
- * @brief Punkt wejscia srodowiska testowego.
+ * @brief Uruchamia pelny zestaw testow jednostkowych (wspolne dla PC i ESP).
+ */
+int run_all_ascon_tests(void) {
+    UNITY_BEGIN();
+    run_permutation_tests();
+    run_hash_tests();
+    run_aead_tests();
+    return UNITY_END();
+}
+
+#if !defined(ARDUINO) && !defined(PIO_UNIT_TESTING)
+/**
+ * @brief Punkt wejscia srodowiska testowego na PC.
  * 
  * Opcjonalne argumenty wiersza polecen umozliwiaja uruchomienie wybranego modulu:
  * - brak argumentow / "all": uruchamia wszystkie testy
@@ -66,4 +78,5 @@ int main(int argc, char *argv[]) {
     /* Podsumowanie wynikow i zwrot kodu zakonczenia (0 = sukces, >0 = blad) */
     return UNITY_END();
 }
+#endif
 
