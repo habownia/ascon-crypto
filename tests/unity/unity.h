@@ -13,8 +13,8 @@
 
 /* W trybie PlatformIO 'pio test' korzystamy z wbudowanej biblioteki Unity,
  * zachowujac obsluge asercji 64-bitowych oraz naglowki C potrzebne w testach. */
-#ifndef UNITY_INCLUDE_64
-#define UNITY_INCLUDE_64
+#ifndef UNITY_SUPPORT_64
+#define UNITY_SUPPORT_64
 #endif
 #include <stdio.h>
 #include <string.h>
