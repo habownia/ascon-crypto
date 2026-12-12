@@ -28,7 +28,7 @@ ascon-crypto/
 ├── examples/       # Programy demonstracyjne i przykłady użycia na PC
 │   └── demo.c              # Interaktywne demo AEAD128 + Hash256 + symulacja ataków (PC)
 ├── firmware_esp8266/# Port firmware na mikrokontroler ESP8266 (Etap 3)
-│   └── main.cpp            # Interaktywne demo Ascon-Hash256 i XOF128 po UART (115200 baud)
+│   └── main.cpp            # Demo UART (Hash256, XOF128, AEAD128 z wariantami)
 ├── include/        # Publiczne pliki nagłówkowe z interfejsami biblioteki (.h)
 │   └── ascon/
 │       ├── ascon.h
@@ -103,7 +103,7 @@ make clean
 Wspólny kod rdzenia z katalogów `src/` oraz `include/` jest w 100% przenośny (C99, Little-Endian, brak alokacji dynamicznej `malloc`). Został skonfigurowany do uruchomienia na mikrokontrolerze **ESP8266** (`nodemcuv2`) za pośrednictwem **PlatformIO**.
 
 * `platformio.ini` — konfiguracja środowiska kompilacji, monitora UART oraz testów Unity na ESP8266.
-* `firmware_esp8266/main.cpp` — interaktywny program demonstracyjny obsługujący `Ascon-Hash256` oraz `Ascon-XOF128` przez port szeregowy UART (115200 baud).
+* `firmware_esp8266/main.cpp` — interaktywny program demonstracyjny obsługujący `Ascon-Hash256`, `Ascon-XOF128` oraz `Ascon-AEAD128` (wraz z wariantami `truncated` i `nonce masking`) przez port szeregowy UART (`115200` baud).
 * `tests/pio_runner.cpp` + `tests/test_runner.c` — punkt wejścia dla trybu testowego PlatformIO (`pio test`), który uruchamia ten sam pakiet 30 testów jednostkowych Unity bezpośrednio na podłączonym mikrokontrolerze!
 
 ### Polecenia PlatformIO:
