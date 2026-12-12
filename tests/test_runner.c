@@ -3,7 +3,7 @@
  * @brief Glowny program wykonawczy (Test Runner) zestawu testow TDD dla kryptografii Ascon.
  * 
  * Zwraca:
- * - 0: wszystkie 23 scenariusze testowe zakonczone sukcesem (STATUS: OK).
+ * - 0: wszystkie scenariusze testowe zakonczone sukcesem (STATUS: OK).
  * - 1: przynajmniej jeden test zakonczony niepowodzeniem (STATUS: FAIL).
  */
 

@@ -77,7 +77,7 @@ make demo MSG="<wiadomosc>"
 Projekt kompilowany jest za pomocą narzędzia `make` i kompilatora `gcc` (standard C99):
 
 ```bash
-# Budowanie biblioteki i uruchomienie wszystkich testów TDD (26 testów)
+# Budowanie biblioteki i uruchomienie wszystkich testów TDD (30 testów)
 make test
 
 # Uruchomienie wyłącznie testów permutacji Ascon-p
@@ -104,7 +104,7 @@ Wspólny kod rdzenia z katalogów `src/` oraz `include/` jest w 100% przenośny 
 
 * `platformio.ini` — konfiguracja środowiska kompilacji, monitora UART oraz testów Unity na ESP8266.
 * `firmware_esp8266/main.cpp` — interaktywny program demonstracyjny obsługujący `Ascon-Hash256` oraz `Ascon-XOF128` przez port szeregowy UART (115200 baud).
-* `tests/pio_runner.cpp` + `tests/test_runner.c` — punkt wejścia dla trybu testowego PlatformIO (`pio test`), który uruchamia ten sam pakiet 26 testów jednostkowych Unity bezpośrednio na podłączonym mikrokontrolerze!
+* `tests/pio_runner.cpp` + `tests/test_runner.c` — punkt wejścia dla trybu testowego PlatformIO (`pio test`), który uruchamia ten sam pakiet 30 testów jednostkowych Unity bezpośrednio na podłączonym mikrokontrolerze!
 
 ### Polecenia PlatformIO:
 ```bash

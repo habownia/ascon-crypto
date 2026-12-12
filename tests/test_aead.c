@@ -257,7 +257,179 @@ static void test_aead128_null_argument_guards(void) {
     TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT, ascon_aead128_decrypt(buf, NULL, sizeof(buf), tag, NULL, 0, nonce, key));
 
     /* Deszyfrowanie: brak danych skojarzonych przy ad_len > 0 */
-    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,ascon_aead128_decrypt(buf, buf, sizeof(buf), tag, NULL, 8, nonce, key));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT, ascon_aead128_decrypt(buf, buf, sizeof(buf), tag, NULL, 8, nonce, key));
+}
+
+/**
+ * @brief Test wariantu ze skroconym tagiem (Sekcja 4.2.1 NIST SP 800-232).
+ *
+ * Sprawdza, ze szyfrogram jest identyczny ze standardowym Ascon-AEAD128,
+ * skrocony tag jest prefiksem pelnego 16-bajtowego tagu, a deszyfrowanie
+ * dziala poprawnie dla roznych dlugosci tagu (4..16 bajtow).
+ */
+static void test_aead128_truncated_kat_prefix_and_roundtrip(void) {
+    static const size_t TAG_LENGTHS[] = {
+        ASCON_AEAD128_MIN_TAG_LEN, 8, 12, ASCON_AEAD128_TAG_LEN
+    };
+    uint8_t key[ASCON_AEAD128_KEY_LEN];
+    uint8_t nonce[ASCON_AEAD128_NONCE_LEN];
+    uint8_t pt[16];
+    uint8_t ad[8];
+    uint8_t full_ct[16];
+    uint8_t full_tag[ASCON_AEAD128_TAG_LEN];
+
+    generate_kat_pattern(key, sizeof(key), 0x00);
+    generate_kat_pattern(nonce, sizeof(nonce), 0x10);
+    generate_kat_pattern(pt, sizeof(pt), 0x20);
+    generate_kat_pattern(ad, sizeof(ad), 0x30);
+
+    TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                      ascon_aead128_encrypt(full_ct, full_tag, pt, sizeof(pt), ad, sizeof(ad), nonce, key));
+
+    for (size_t i = 0; i < sizeof(TAG_LENGTHS) / sizeof(TAG_LENGTHS[0]); ++i) {
+        size_t tag_len = TAG_LENGTHS[i];
+        uint8_t ct[16];
+        uint8_t dec[16];
+        uint8_t tag[ASCON_AEAD128_TAG_LEN];
+
+        TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                          ascon_aead128_encrypt_truncated(ct, tag, tag_len, pt, sizeof(pt), ad, sizeof(ad), nonce, key));
+        TEST_ASSERT_EQUAL_HEX8_ARRAY(full_ct, ct, sizeof(full_ct));
+        TEST_ASSERT_EQUAL_HEX8_ARRAY(full_tag, tag, tag_len);
+
+        memset(dec, 0, sizeof(dec));
+        TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                          ascon_aead128_decrypt_truncated(dec, ct, sizeof(ct), tag, tag_len, ad, sizeof(ad), nonce, key));
+        TEST_ASSERT_EQUAL_HEX8_ARRAY(pt, dec, sizeof(pt));
+    }
+}
+
+/**
+ * @brief Test negatywny i walidacja zakresu dlugosci tagu w wariancie truncated.
+ */
+static void test_aead128_truncated_negative_tampering_and_bounds(void) {
+    uint8_t key[ASCON_AEAD128_KEY_LEN];
+    uint8_t nonce[ASCON_AEAD128_NONCE_LEN];
+    uint8_t pt[16];
+    uint8_t ct[16];
+    uint8_t dec[16];
+    uint8_t tag[8];
+    static const uint8_t EXPECTED_ZERO[16] = {0};
+
+    generate_kat_pattern(key, sizeof(key), 0x00);
+    generate_kat_pattern(nonce, sizeof(nonce), 0x10);
+    generate_kat_pattern(pt, sizeof(pt), 0x20);
+
+    TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                      ascon_aead128_encrypt_truncated(ct, tag, sizeof(tag), pt, sizeof(pt), NULL, 0, nonce, key));
+
+    /* 1. Uszkodzenie ostatniego bajtu skroconego tagu musi odrzucic dane i wyzerowac dec */
+    tag[sizeof(tag) - 1] ^= 0x01;
+    memset(dec, 0xFF, sizeof(dec));
+    TEST_ASSERT_EQUAL(ASCON_TAG_MISMATCH,
+                      ascon_aead128_decrypt_truncated(dec, ct, sizeof(ct), tag, sizeof(tag), NULL, 0, nonce, key));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(EXPECTED_ZERO, dec, sizeof(dec));
+    tag[sizeof(tag) - 1] ^= 0x01;
+
+    /* 2. Uszkodzenie szyfrogramu rowniez musi wyzerowac bufor plaintext */
+    ct[0] ^= 0x01;
+    memset(dec, 0xFF, sizeof(dec));
+    TEST_ASSERT_EQUAL(ASCON_TAG_MISMATCH,
+                      ascon_aead128_decrypt_truncated(dec, ct, sizeof(ct), tag, sizeof(tag), NULL, 0, nonce, key));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(EXPECTED_ZERO, dec, sizeof(dec));
+
+    /* 3. Dlugosc tagu poza dozwolonym zakresem 4..16 B musi zwrocic ASCON_INVALID_ARGUMENT */
+    uint8_t oversized_tag[ASCON_AEAD128_TAG_LEN + 1];
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_encrypt_truncated(ct, tag, 0, pt, sizeof(pt), NULL, 0, nonce, key));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_encrypt_truncated(ct, tag, ASCON_AEAD128_MIN_TAG_LEN - 1, pt, sizeof(pt), NULL, 0, nonce, key));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_encrypt_truncated(ct, oversized_tag, sizeof(oversized_tag), pt, sizeof(pt), NULL, 0, nonce, key));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_decrypt_truncated(dec, ct, sizeof(ct), tag, ASCON_AEAD128_MIN_TAG_LEN - 1, NULL, 0, nonce, key));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_decrypt_truncated(dec, ct, sizeof(ct), oversized_tag, sizeof(oversized_tag), NULL, 0, nonce, key));
+}
+
+/**
+ * @brief Test zgodnosci wariantu z maskowaniem nonce ze wzorami (52)-(53) NIST SP 800-232.
+ *
+ * Wzor (52): E(K1 || K2, N, A, P) = Ascon-AEAD128.enc(K1, N xor K2, A, P).
+ */
+static void test_aead128_nm_nist_equivalence_and_roundtrip(void) {
+    uint8_t key_nm[ASCON_AEAD128_NM_KEY_LEN];
+    uint8_t nonce[ASCON_AEAD128_NONCE_LEN];
+    uint8_t masked_nonce[ASCON_AEAD128_NONCE_LEN];
+    uint8_t pt[16];
+    uint8_t ad[8];
+    uint8_t ct_nm[16], ct_ref[16], dec[16];
+    uint8_t tag_nm[ASCON_AEAD128_TAG_LEN], tag_ref[ASCON_AEAD128_TAG_LEN];
+
+    generate_kat_pattern(key_nm, sizeof(key_nm), 0x00); /* K1 = 0x00..0x0f, K2 = 0x10..0x1f */
+    generate_kat_pattern(nonce, sizeof(nonce), 0x40);
+    generate_kat_pattern(pt, sizeof(pt), 0x20);
+    generate_kat_pattern(ad, sizeof(ad), 0x30);
+
+    for (size_t i = 0; i < ASCON_AEAD128_NONCE_LEN; ++i) {
+        masked_nonce[i] = (uint8_t)(nonce[i] ^ key_nm[ASCON_AEAD128_KEY_LEN + i]);
+    }
+
+    TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                      ascon_aead128_encrypt(ct_ref, tag_ref, pt, sizeof(pt), ad, sizeof(ad), masked_nonce, key_nm));
+    TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                      ascon_aead128_nm_encrypt(ct_nm, tag_nm, pt, sizeof(pt), ad, sizeof(ad), nonce, key_nm));
+
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(ct_ref, ct_nm, sizeof(ct_ref));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(tag_ref, tag_nm, ASCON_AEAD128_TAG_LEN);
+
+    memset(dec, 0, sizeof(dec));
+    TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                      ascon_aead128_nm_decrypt(dec, ct_nm, sizeof(ct_nm), tag_nm, ad, sizeof(ad), nonce, key_nm));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(pt, dec, sizeof(pt));
+}
+
+/**
+ * @brief Test negatywny (falszowanie klucza K2/danych) i straznicy NULL dla wariantu Nonce Masking.
+ */
+static void test_aead128_nm_negative_and_null_guards(void) {
+    uint8_t key_nm[ASCON_AEAD128_NM_KEY_LEN];
+    uint8_t nonce[ASCON_AEAD128_NONCE_LEN];
+    uint8_t pt[16], ct[16], dec[16];
+    uint8_t tag[ASCON_AEAD128_TAG_LEN];
+    static const uint8_t EXPECTED_ZERO[16] = {0};
+
+    generate_kat_pattern(key_nm, sizeof(key_nm), 0x00);
+    generate_kat_pattern(nonce, sizeof(nonce), 0x50);
+    generate_kat_pattern(pt, sizeof(pt), 0x20);
+
+    TEST_ASSERT_EQUAL(ASCON_SUCCESS,
+                      ascon_aead128_nm_encrypt(ct, tag, pt, sizeof(pt), NULL, 0, nonce, key_nm));
+
+    /* 1. Zmiana 1 bitu w drugiej polowie klucza (K2) musi powodowac odrzucenie tagu */
+    key_nm[ASCON_AEAD128_KEY_LEN] ^= 0x01;
+    memset(dec, 0xFF, sizeof(dec));
+    TEST_ASSERT_EQUAL(ASCON_TAG_MISMATCH,
+                      ascon_aead128_nm_decrypt(dec, ct, sizeof(ct), tag, NULL, 0, nonce, key_nm));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(EXPECTED_ZERO, dec, sizeof(dec));
+    key_nm[ASCON_AEAD128_KEY_LEN] ^= 0x01;
+
+    /* 2. Zmiana 1 bitu w szyfrogramie musi odrzucic dane i wyzerowac bufor dec */
+    ct[3] ^= 0x80;
+    memset(dec, 0xFF, sizeof(dec));
+    TEST_ASSERT_EQUAL(ASCON_TAG_MISMATCH,
+                      ascon_aead128_nm_decrypt(dec, ct, sizeof(ct), tag, NULL, 0, nonce, key_nm));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(EXPECTED_ZERO, dec, sizeof(dec));
+
+    /* 3. Wskazniki NULL dla klucza lub nonce */
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_nm_encrypt(ct, tag, pt, sizeof(pt), NULL, 0, NULL, key_nm));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_nm_encrypt(ct, tag, pt, sizeof(pt), NULL, 0, nonce, NULL));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_nm_decrypt(dec, ct, sizeof(ct), tag, NULL, 0, NULL, key_nm));
+    TEST_ASSERT_EQUAL(ASCON_INVALID_ARGUMENT,
+                      ascon_aead128_nm_decrypt(dec, ct, sizeof(ct), tag, NULL, 0, nonce, NULL));
 }
 
 /**
@@ -273,4 +445,8 @@ void run_aead_tests(void) {
     RUN_TEST(test_aead128_negative_tampered_ad);
     RUN_TEST(test_aead128_constant_time_tag_verify);
     RUN_TEST(test_aead128_null_argument_guards);
+    RUN_TEST(test_aead128_truncated_kat_prefix_and_roundtrip);
+    RUN_TEST(test_aead128_truncated_negative_tampering_and_bounds);
+    RUN_TEST(test_aead128_nm_nist_equivalence_and_roundtrip);
+    RUN_TEST(test_aead128_nm_negative_and_null_guards);
 }
