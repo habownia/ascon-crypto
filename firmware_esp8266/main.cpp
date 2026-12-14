@@ -17,6 +17,10 @@ static uint8_t g_ct[LINE_MAX_LEN];
 static uint8_t g_pt[LINE_MAX_LEN];
 
 /* Przykladowe stale demo (w produkcji klucz i nonce musza pochodzic z bezpiecznego CSPRNG). */
+static const uint8_t DEMO_KEY[ASCON_AEAD128_KEY_LEN] = {
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f
+};
 static const uint8_t DEMO_KEY_NM[ASCON_AEAD128_NM_KEY_LEN] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
     0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
@@ -88,7 +92,7 @@ static void cmd_aead(const char *text)
 
     if (ascon_aead128_encrypt(g_ct, tag, (const uint8_t *)text, len,
                               (const uint8_t *)DEMO_AD, ad_len,
-                              DEMO_NONCE, DEMO_KEY_NM) != ASCON_SUCCESS) {
+                              DEMO_NONCE, DEMO_KEY) != ASCON_SUCCESS) {
         Serial.println(F("Blad ascon_aead128_encrypt"));
         return;
     }
@@ -102,7 +106,7 @@ static void cmd_aead(const char *text)
 
     int dec_ret = ascon_aead128_decrypt(g_pt, g_ct, len, tag,
                                         (const uint8_t *)DEMO_AD, ad_len,
-                                        DEMO_NONCE, DEMO_KEY_NM);
+                                        DEMO_NONCE, DEMO_KEY);
     if (dec_ret == ASCON_SUCCESS) {
         Serial.printf("Deszyfrowanie: ASCON_SUCCESS -> \"%.*s\"\n", (int)len, (const char *)g_pt);
     } else {
@@ -113,7 +117,7 @@ static void cmd_aead(const char *text)
     g_ct[0] ^= 0x01;
     int tamper_ret = ascon_aead128_decrypt(g_pt, g_ct, len, tag,
                                            (const uint8_t *)DEMO_AD, ad_len,
-                                           DEMO_NONCE, DEMO_KEY_NM);
+                                           DEMO_NONCE, DEMO_KEY);
     Serial.printf("Atak (1 bit):  %s\n",
                   (tamper_ret == ASCON_TAG_MISMATCH) ? "ASCON_TAG_MISMATCH - odrzucono" : "BLAD!");
 }
@@ -142,7 +146,7 @@ static void cmd_aead_trunc(const char *args)
     if (ascon_aead128_encrypt_truncated(g_ct, tag, (size_t)tag_len,
                                         (const uint8_t *)end, len,
                                         (const uint8_t *)DEMO_AD, ad_len,
-                                        DEMO_NONCE, DEMO_KEY_NM) != ASCON_SUCCESS) {
+                                        DEMO_NONCE, DEMO_KEY) != ASCON_SUCCESS) {
         Serial.println(F("Blad ascon_aead128_encrypt_truncated"));
         return;
     }
@@ -156,7 +160,7 @@ static void cmd_aead_trunc(const char *args)
 
     int dec_ret = ascon_aead128_decrypt_truncated(g_pt, g_ct, len, tag, (size_t)tag_len,
                                                   (const uint8_t *)DEMO_AD, ad_len,
-                                                  DEMO_NONCE, DEMO_KEY_NM);
+                                                  DEMO_NONCE, DEMO_KEY);
     Serial.printf("Deszyfrowanie: %s -> \"%.*s\"\n",
                   (dec_ret == ASCON_SUCCESS) ? "ASCON_SUCCESS" : "BLAD",
                   (int)len, (const char *)g_pt);
